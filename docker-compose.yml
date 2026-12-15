@@ -1,0 +1,131 @@
+
+services:
+  # -------------------------
+  # CATALOG SERVICE
+  # -------------------------
+  catalog-service:
+    build: ./catalog-service
+    container_name: catalog-service
+    ports:
+      - "5000:5000"
+    environment:
+      DB_HOST: catalog-db
+      DB_NAME: ${CATALOG_DB_NAME}
+      DB_USER: ${CATALOG_DB_USER}
+      DB_PASS: ${CATALOG_DB_PASSWORD}
+    depends_on:
+      catalog-db:
+        condition: service_healthy
+    networks:
+      - library-net
+    restart: unless-stopped
+
+  catalog-db:
+    image: postgres:16-alpine
+    container_name: catalog-db
+    environment:
+      POSTGRES_DB: ${CATALOG_DB_NAME}
+      POSTGRES_USER: ${CATALOG_DB_USER}
+      POSTGRES_PASSWORD: ${CATALOG_DB_PASSWORD}
+    volumes:
+      - catalog-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - library-net
+    restart: unless-stopped
+
+  # -------------------------
+  # USER SERVICE
+  # -------------------------
+  user-service:
+    build: ./user-service
+    container_name: user-service
+    ports:
+      - "5001:5001"
+    environment:
+      DB_HOST: user-db
+      DB_NAME: ${USER_DB_NAME}
+      DB_USER: ${MONGO_ROOT_USER}
+      DB_PASS: ${MONGO_ROOT_PASSWORD}
+    depends_on:
+      user-db:
+        condition: service_healthy
+    networks:
+      - library-net
+    restart: unless-stopped
+
+  user-db:
+    image: mongo:8.0
+    container_name: user-db
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+    volumes:
+      - user-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - library-net
+    restart: unless-stopped
+
+  # -------------------------
+  # ORDER SERVICE
+  # -------------------------
+  order-service:
+    build: ./order-service
+    container_name: order-service
+    ports:
+      - "8080:80"
+    environment:
+      DB_HOST: order-db
+      DB_NAME: ${ORDER_DB_NAME}
+      DB_USER: ${ORDER_DB_USER}
+      DB_PASS: ${ORDER_DB_PASSWORD}
+    depends_on:
+      order-db:
+        condition: service_healthy
+    networks:
+      - library-net
+    restart: unless-stopped
+
+  order-db:
+    image: mysql:8.4
+    container_name: order-db
+    environment:
+      MYSQL_DATABASE: ${ORDER_DB_NAME}
+      MYSQL_USER: ${ORDER_DB_USER}
+      MYSQL_PASSWORD: ${ORDER_DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    volumes:
+      - order-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$${MYSQL_ROOT_PASSWORD}\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+    networks:
+      - library-net
+    restart: unless-stopped
+
+# -------------------------
+# NETWORK
+# -------------------------
+networks:
+  library-net:
+    name: library-net
+    driver: bridge
+
+# -------------------------
+# PERSISTENT DATABASE VOLUMES
+# -------------------------
+volumes:
+  catalog-data:
+  user-data:
+  order-data:

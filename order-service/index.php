@@ -1,6 +1,4 @@
-
 <?php
-
 header("Content-Type: application/json");
 
 $host = getenv("DB_HOST") ?: "order-db";
@@ -185,4 +183,3 @@ if ($orderId && $method === "DELETE") {
 http_response_code(404);
 echo json_encode(["error" => "Endpoint not found"]);
 
-?>

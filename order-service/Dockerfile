@@ -1,7 +1,11 @@
 FROM php:8.3-apache
 
-RUN docker-php-ext-install pdo pdo_mysql
+RUN docker-php-ext-install pdo pdo_mysql \
+    && a2enmod rewrite
 
-COPY index.php /var/www/html/index.php
+WORKDIR /var/www/html
+
+COPY index.php .
+COPY .htaccess .
 
 EXPOSE 80

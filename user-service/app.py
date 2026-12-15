@@ -12,6 +12,7 @@ client = MongoClient(
     host=os.getenv("DB_HOST", "user-db"),
     username=os.getenv("DB_USER", "user_user"),
     password=os.getenv("DB_PASS", "user_password"),
+    authSource="admin",
     serverSelectionTimeoutMS=2000
 )
 
